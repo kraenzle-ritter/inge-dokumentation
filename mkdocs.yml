@@ -29,6 +29,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Installation: admin/installation.md
+  - Struktur in DIMAG: admin/structure.md
   - Command Line: admin/commands.md
   - Troubleshooting: admin/troubleshooting.md
   - API: api/index.md

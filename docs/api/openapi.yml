@@ -128,6 +128,44 @@ paths:
         '404':
           description: 'File/AID not found'
 
+  /dimag-inventory:
+    get:
+      security:
+        - bearerAuth: []
+      description: The archive's DIMAG subtree (archive S and every object below it, legacy and per-delivery layout). R not created by Inge carry title and changed_at, their F filename and md5.
+      parameters:
+        - name: slug
+          in: query
+          required: true
+          description: Slug of the archive; must match the token's archive
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Flat list of objects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [aid, type, pid, status]
+                  properties:
+                    aid: {type: string}
+                    type: {type: string, enum: [S, O, R, F]}
+                    pid: {type: string}
+                    status: {type: integer}
+                    title: {type: string}
+                    changed_at: {type: string, example: '2027-01-15 10:12:00'}
+                    filename: {type: string}
+                    md5: {type: string}
+        '401':
+          description: Unauthorised
+        '403':
+          description: The token does not belong to this archive
+        '502':
+          description: DIMAG inventory failed; no partial answer
+
 components:
   securitySchemes:
     bearerAuth:

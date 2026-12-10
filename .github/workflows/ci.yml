@@ -22,9 +22,5 @@ jobs:
           path: .cache
           restore-keys: |
             mkdocs-material-
-      - run: pip install mkdocs-material \ 
-             pip install mkdocs-git-revision-date-localized-plugin \
-             pip install mkdocs-git-committers-plugin-2 \
-             pip install markdown-captions \
-             pip install mkdocs-render-swagger-plugin
+      - run: pip install mkdocs-material mkdocs-git-revision-date-localized-plugin mkdocs-git-committers-plugin-2 markdown-captions mkdocs-render-swagger-plugin
       - run: mkdocs gh-deploy --force

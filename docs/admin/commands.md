@@ -11,6 +11,7 @@
 | `inge:status` | Status-Abfrage durchführen |
 | `inge:inventory` | DIMAG-Teilbaum eines Archivs ins Register lesen (Inventar) |
 | `inge:restructure` | Archiv in DIMAG umbauen: ein O je Ablieferung bzw. Einzelupload |
+| `inge:retitle-deliveries` | Titel und Signaturanteil der Ablieferungs-O auf die Kennung der Ablieferung umstellen |
 | `loadxml:test-file` | LoadXML-Testdatei für Archiv erstellen |
 
 ---
@@ -202,7 +203,7 @@ php artisan inge:restructure --archive=<slug> --resume=<run_id> --mapping=neu.cs
 
 | Option | Bedeutung |
 |---|---|
-| `--mapping=` | CSV aus Anton; gelesen werden die Spalten `aid`, `sip_id` und, falls vorhanden, `md5sum`. Eine leere `sip_id` macht das Medium zum Einzelupload, auch wenn `files.sip_id` einen Wert hat. Pflicht. |
+| `--mapping=` | CSV aus Anton; gelesen werden die Spalten `aid`, `sip_id` und, falls vorhanden, `md5sum` und `delivery_label` (Kennung der Ablieferung für Titel und Signaturanteil). Eine leere `sip_id` macht das Medium zum Einzelupload, auch wenn `files.sip_id` einen Wert hat. Pflicht. |
 | `--without-mapping` | `files.sip_id` so nehmen, wie es ist (nur für Tests) |
 | `--dry-run` | Inventar, Abweichungen und Plan ausgeben; DIMAG und INGE-Datenbank bleiben unverändert |
 | `--resume=` | Lauf mit dieser Run-ID fortsetzen; erledigte Schritte werden übersprungen |
@@ -212,6 +213,33 @@ php artisan inge:restructure --archive=<slug> --resume=<run_id> --mapping=neu.cs
 | `--force-unlock` | die Sperre eines abgeschossenen Laufs (`kill -9`, Neustart) aufheben; nach Ctrl-C oder `kill` gibt der Befehl sie selbst frei |
 
 Ablauf: Vorbedingungen (Struktur `legacy`, Admin-Konto, SOAP und SFTP erreichbar, keine zweite Sperre), Inventar wie `GET /dimag-inventory`, Plan, neue S/O/R anlegen und abschliessen, jede F mit `moveObject` umhängen und danach pid und md5 prüfen, geleerte Altobjekte über Status 30/50 löschen, zuletzt `parent_aid` und `structure` umschalten. Weicht die md5 einer F in DIMAG von der im Mapping (sonst von der in INGE) ab, listet der Trockenlauf sie, und der Umbau beginnt gar nicht erst. Bricht ein Schritt ab, bleibt das Archiv auf `legacy`; der Befehl nennt die Run-ID für `--resume`. Listen und Plan liegen unter `storage/app/restructure/<slug>/<run_id>/` (`before.csv`, `plan.json`, `after.csv`, `summary.json`), die Schritte in der Tabelle `restructure_steps`.
+
+---
+
+## inge:retitle-deliveries
+
+Stellt Titel und Signaturanteil der O je Ablieferung auf die Kennung der Ablieferung um (`{delivery_id}`, in Anton `IMPORT-{YYYY}-{NNN}`), etwa nachdem die Vorgaben in `config/inge.php` geändert wurden. Nur `titel` und `signatur-anteil` ändern sich; pid, Entstehungszeitraum und Archivaliengattung übernimmt der Befehl aus DIMAG. DIMAG legt für jedes geänderte O eine Version mit den alten Werten an. Einzelupload-O bleiben unberührt.
+
+### Verwendung
+
+```bash
+# in Anton: Kennung je Ablieferung (Spalte delivery_label)
+php artisan media:dimag-deliveries --format=csv --env=<slug> > mapping.csv
+
+php artisan inge:retitle-deliveries --archive=<slug> --mapping=mapping.csv --dry-run   # liest DIMAG, ändert nichts
+php artisan inge:retitle-deliveries --archive=<slug> --mapping=mapping.csv             # umbenennen
+```
+
+Ohne `--mapping` nimmt der Befehl die Kennungen, die INGE schon am O hält. Je O zeigt die Tabelle Titel und Signaturanteil vorher und nachher sowie die Aktion:
+
+| Aktion | Bedeutung |
+|---|---|
+| `rename` | wird umbenannt |
+| `unchanged` | trägt schon Titel und Signaturanteil der Vorgabe; INGE hält nur die Kennung fest |
+| `skip: no identifier` | keine Kennung im Mapping und keine in INGE |
+| `skip: title in DIMAG is not INGE's` | jemand hat den Titel in DIMAG geändert; der Befehl lässt ihn stehen |
+
+Nach jedem Umbenennen liest der Befehl das O wieder aus DIMAG und prüft Titel, Signaturanteil, Entstehungszeitraum, pid und Status 20; ist das O danach nicht abgeschlossen, schliesst er es ab. Bricht er ab, lässt er sich einfach wiederholen: Umbenannte O gelten dann als `unchanged`. Die Liste liegt unter `storage/retitle/<slug>/<run_id>/result.csv`. Mit übersprungenen O endet der Befehl mit Fehlercode 1.
 
 ---
 

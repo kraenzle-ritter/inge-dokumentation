@@ -202,6 +202,11 @@ components:
         sip_id:
           type: integer
           description: The id of the SIP, if the file belongs to a SIP
+        delivery_identifier:
+          type: string
+          maxLength: 64
+          pattern: '^[A-Za-z0-9._-]{1,64}$'
+          description: The identifier of the delivery in the AIS (Anton, e.g. IMPORT-2026-009), used in title and signature of the delivery in Dimag. Only used together with sip_id; without it the sip_id is used.
         title:
           type: string
           description: A title in Dimag

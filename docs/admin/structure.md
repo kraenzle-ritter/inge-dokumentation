@@ -24,11 +24,15 @@ Titel, Entstehungszeitraum, Archivaliengattung und Signaturanteil neuer Objekte 
 
 | Wert | Vorgabe Ablieferung | Vorgabe Einzelupload |
 |---|---|---|
-| Titel | `Ablieferung {sip_id}, {date}` | `Einzelupload {original_filename}, {date}` |
+| Titel | `Ablieferung {delivery_id}, {date}` | `Einzelupload {original_filename}, {date}` |
 | Entstehungszeitraum | `ingest_run`: erster bis letzter Ingest des Laufs | Datum des Uploads |
 | Archivaliengattung | `Dateisammlung` | `Dateisammlung` |
-| Signaturanteil | `{sip_id}` (S: `ablieferungen`, `{YYYY}`) | `{medium_id}` |
+| Signaturanteil | `{delivery_id}` (S: `ablieferungen`, `{YYYY}`) | `{medium_id}` |
 
-`{date}` ist der erste Ingest der Ablieferung (`d.m.Y`). Eine geänderte Vorgabe wirkt auf neue Ingests; bestehende O behalten ihre Werte bis zum nächsten Ingest in sie.
+`{date}` ist der erste Ingest der Ablieferung (`d.m.Y`).
+
+`{delivery_id}` ist die Kennung, die das AIS beim Ingest mit `delivery_identifier` schickt (Anton: `IMPORT-{YYYY}-{NNN}`, zum Beispiel `IMPORT-2026-009`). INGE hält sie am O der Ablieferung fest, damit jeder weitere Ingest denselben Titel bildet. Ohne Kennung steht dort die `sip_id`. Auch die Ablieferungsbeschreibung heisst `Ablieferungsmetadaten {delivery_id}`. Die AID enthält weiterhin die `sip_id`. Lückenlos ist die Zählung nicht garantiert: Auch ein gescheiterter oder abgebrochener Import in Anton verbraucht eine Kennung.
+
+Eine geänderte Vorgabe wirkt auf neue Ingests; bestehende O behalten ihre Werte bis zum nächsten Ingest in sie oder bis [`inge:retitle-deliveries`](commands.md#ingeretitle-deliveries). Jede Änderung an einem abgeschlossenen O legt in DIMAG eine Version des O an. Die Strukturnavigation von DIMAG zeigt sie als eigene Zeile mit dem alten Titel und dem Zusatz «(V1)».
 
 Ein Archiv kommt mit `inge:restructure` von `legacy` nach `delivery` (siehe [Command Line](commands.md#ingerestructure)). Das Register `dimag_objects` hält Typ, pid, Status und Rolle jedes Objekts im Teilbaum des Archivs; `inge:inventory` und `GET /dimag-inventory` füllen es.
